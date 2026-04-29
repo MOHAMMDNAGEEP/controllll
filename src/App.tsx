@@ -1,10 +1,10 @@
-// src/App.tsx
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import DriversList from "./pages/Drivers/DriversList";
 import DriverDetails from "./pages/Drivers/DriverDetails";
 import Orders from "./pages/Orders";
+import OrderDetails from "./pages/OrderDetails"; // ✅ تأكد من استيرادها
 import Reports from "./pages/Reports";
 import Vehicles from "./pages/Vehicles";
 import MainLayout from "./layout/MainLayout";
@@ -37,6 +37,13 @@ export default function App() {
         <Route path="/orders" element={
           <ProtectedRoute>
             <MainLayout><Orders /></MainLayout>
+          </ProtectedRoute>
+        }/>
+
+        {/* ✅ إضافة مسار تفاصيل الطلب */}
+        <Route path="/orders/:id" element={
+          <ProtectedRoute>
+            <MainLayout><OrderDetails /></MainLayout>
           </ProtectedRoute>
         }/>
 

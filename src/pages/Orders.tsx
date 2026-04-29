@@ -1,48 +1,83 @@
-// src/pages/Orders.tsx
-import { Table, Select } from 'antd';
-import { useEffect, useState } from 'react';
-import { supabase } from '../api/supabaseClient';
+import { useEffect, useState } from "react";
+import { Table, Tag, message } from "antd";
+import { getOrders } from "../api/orders";
+import { useNavigate } from "react-router-dom";
 
 export default function Orders() {
   const [orders, setOrders] = useState<any[]>([]);
+  const navigate = useNavigate();
+
+  const fetchOrders = async () => {
+    try {
+      const data = await getOrders();
+      setOrders(data || []);
+    } catch {
+      message.error("فشل تحميل الطلبات");
+    }
+  };
 
   useEffect(() => {
-    load();
+    fetchOrders();
   }, []);
 
-  const load = async () => {
-    const { data } = await supabase
-      .from('orders')
-      .select(`*, customer:users!customer_id(full_name), driver:users!driver_id(full_name)`);
-
-    setOrders(data || []);
+  const getStatusTag = (status: string) => {
+    switch (status) {
+      case "pending":
+        return <Tag color="orange">Pending</Tag>;
+      case "accepted":
+        return <Tag color="blue">Accepted</Tag>;
+      case "started":
+        return <Tag color="purple">Started</Tag>;
+      case "completed":
+        return <Tag color="green">Completed</Tag>;
+      case "cancelled":
+        return <Tag color="red">Cancelled</Tag>;
+      default:
+        return <Tag>{status}</Tag>;
+    }
   };
 
-  const updateStatus = async (id: string, status: string) => {
-    await supabase.from('orders').update({ status }).eq('id', id);
-    load();
-  };
+  const columns = [
+    {
+      title: "ID",
+      dataIndex: "id",
+    },
+    {
+      title: "العميل",
+      render: (_: any, record: any) =>
+        record.customer?.full_name || "-",
+    },
+    {
+      title: "السائق",
+      render: (_: any, record: any) =>
+        record.driver?.full_name || "غير معين",
+    },
+    {
+      title: "الحالة",
+      render: (_: any, record: any) =>
+        getStatusTag(record.status),
+    },
+    {
+      title: "السعر",
+      dataIndex: "estimated_price",
+    },
+    {
+      title: "المسافة (كم)",
+      dataIndex: "distance_km",
+    },
+    {
+      title: "التاريخ",
+      dataIndex: "created_at",
+    },
+    {
+      title: "عرض",
+      render: (_: any, record: any) => (
+        <a onClick={() => navigate(`/orders/${record.id}`)}>
+          تفاصيل
+        </a>
+      ),
+    },
+  ];
 
-  return (
-    <Table dataSource={orders} rowKey="id">
-      <Table.Column title="العميل" render={(r) => r.customer?.full_name} />
-      <Table.Column title="السائق" render={(r) => r.driver?.full_name} />
-      <Table.Column title="السعر" dataIndex="estimated_price" />
-      <Table.Column
-        title="الحالة"
-        render={(r) => (
-          <Select
-            value={r.status}
-            onChange={(v) => updateStatus(r.id, v)}
-            options={[
-              { value: 'pending' },
-              { value: 'accepted' },
-              { value: 'completed' },
-              { value: 'cancelled' },
-            ]}
-          />
-        )}
-      />
-    </Table>
-  );
+  return <Table dataSource={orders} columns={columns} rowKey="id" />;
 }
