@@ -1,38 +1,57 @@
 // src/pages/Login.tsx
-import { Button, Form, Input, message } from 'antd';
+import { Button, Form, Input, message, Card } from 'antd';
 import { supabase } from '../api/supabaseClient';
+import { useNavigate } from 'react-router-dom';
 
 export default function Login() {
+  const navigate = useNavigate();
+
   const onFinish = async (values: any) => {
     const { data, error } = await supabase.auth.signInWithPassword({
       email: values.email,
       password: values.password,
     });
 
-    if (error) return message.error("فشل تسجيل الدخول");
+    if (error) {
+      message.error("فشل تسجيل الدخول");
+      return;
+    }
 
     const userId = data.user.id;
 
     const { data: user } = await supabase
       .from('users')
-      .select('*')
+      .select('role')
       .eq('id', userId)
       .single();
 
-    if (user.role !== 'admin') {
+    if (!user || user.role !== 'admin') {
       message.error("ليس لديك صلاحية دخول");
       await supabase.auth.signOut();
       return;
     }
 
-    window.location.href = "/";
+    message.success("تم تسجيل الدخول");
+    navigate("/");
   };
 
   return (
-    <Form onFinish={onFinish}>
-      <Input name="email" placeholder="Email" />
-      <Input.Password name="password" placeholder="Password" />
-      <Button htmlType="submit">دخول</Button>
-    </Form>
+    <div style={{ display: 'flex', justifyContent: 'center', marginTop: 100 }}>
+      <Card title="Admin Login" style={{ width: 300 }}>
+        <Form layout="vertical" onFinish={onFinish}>
+          <Form.Item name="email" rules={[{ required: true }]}>
+            <Input placeholder="Email" />
+          </Form.Item>
+
+          <Form.Item name="password" rules={[{ required: true }]}>
+            <Input.Password placeholder="Password" />
+          </Form.Item>
+
+          <Button type="primary" htmlType="submit" block>
+            Login
+          </Button>
+        </Form>
+      </Card>
+    </div>
   );
 }

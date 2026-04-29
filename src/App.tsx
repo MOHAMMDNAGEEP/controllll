@@ -1,71 +1,57 @@
 // src/App.tsx
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import DriversList from "./pages/Drivers/DriversList";
 import DriverDetails from "./pages/Drivers/DriverDetails";
 import Orders from "./pages/Orders";
 import Reports from "./pages/Reports";
+import Vehicles from "./pages/Vehicles";
 import MainLayout from "./layout/MainLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
 
-function App() {
+export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* صفحة تسجيل الدخول */}
         <Route path="/login" element={<Login />} />
 
-        {/* الصفحات داخل الـ Layout */}
-        <Route
-          path="/"
-          element={
-            <MainLayout>
-              <Dashboard />
-            </MainLayout>
-          }
-        />
+        <Route path="/" element={
+          <ProtectedRoute>
+            <MainLayout><Dashboard /></MainLayout>
+          </ProtectedRoute>
+        }/>
 
-        <Route
-          path="/drivers"
-          element={
-            <MainLayout>
-              <DriversList />
-            </MainLayout>
-          }
-        />
+        <Route path="/drivers" element={
+          <ProtectedRoute>
+            <MainLayout><DriversList /></MainLayout>
+          </ProtectedRoute>
+        }/>
 
-        <Route
-          path="/drivers/:id"
-          element={
-            <MainLayout>
-              <DriverDetails />
-            </MainLayout>
-          }
-        />
+        <Route path="/drivers/:id" element={
+          <ProtectedRoute>
+            <MainLayout><DriverDetails /></MainLayout>
+          </ProtectedRoute>
+        }/>
 
-        <Route
-          path="/orders"
-          element={
-            <MainLayout>
-              <Orders />
-            </MainLayout>
-          }
-        />
+        <Route path="/orders" element={
+          <ProtectedRoute>
+            <MainLayout><Orders /></MainLayout>
+          </ProtectedRoute>
+        }/>
 
-        <Route
-          path="/reports"
-          element={
-            <MainLayout>
-              <Reports />
-            </MainLayout>
-          }
-        />
+        <Route path="/reports" element={
+          <ProtectedRoute>
+            <MainLayout><Reports /></MainLayout>
+          </ProtectedRoute>
+        }/>
 
-        {/* أي رابط غلط */}
-        <Route path="*" element={<Navigate to="/" />} />
+        <Route path="/vehicles" element={
+          <ProtectedRoute>
+            <MainLayout><Vehicles /></MainLayout>
+          </ProtectedRoute>
+        }/>
       </Routes>
     </BrowserRouter>
   );
 }
-
-export default App;
