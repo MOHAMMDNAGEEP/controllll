@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
-import { Table, Tag, message } from "antd";
-import { getOrders } from "../api/orders";
+import { Table, Tag, Tabs, Button, message } from "antd";
+import { getOrders, cancelOrder } from "../api/orders";
 import { useNavigate } from "react-router-dom";
 
 export default function Orders() {
   const [orders, setOrders] = useState<any[]>([]);
+  const [filtered, setFiltered] = useState<any[]>([]);
+  const [tab, setTab] = useState("pending");
+
   const navigate = useNavigate();
 
   const fetchOrders = async () => {
@@ -20,64 +23,84 @@ export default function Orders() {
     fetchOrders();
   }, []);
 
-  const getStatusTag = (status: string) => {
-    switch (status) {
-      case "pending":
-        return <Tag color="orange">Pending</Tag>;
-      case "accepted":
-        return <Tag color="blue">Accepted</Tag>;
-      case "started":
-        return <Tag color="purple">Started</Tag>;
-      case "completed":
-        return <Tag color="green">Completed</Tag>;
-      case "cancelled":
-        return <Tag color="red">Cancelled</Tag>;
-      default:
-        return <Tag>{status}</Tag>;
-    }
+  useEffect(() => {
+    setFiltered(orders.filter((o) => o.status === tab));
+  }, [orders, tab]);
+
+  const handleCancel = async (id: string) => {
+    await cancelOrder(id);
+    message.success("تم إلغاء الطلب");
+    fetchOrders();
+  };
+
+  const statusTag = (s: string) => {
+    const map: any = {
+      pending: "orange",
+      accepted: "blue",
+      started: "purple",
+      completed: "green",
+      cancelled: "red",
+    };
+    return <Tag color={map[s] || "default"}>{s}</Tag>;
   };
 
   const columns = [
     {
-      title: "ID",
-      dataIndex: "id",
-    },
-    {
       title: "العميل",
-      render: (_: any, record: any) =>
-        record.customer?.full_name || "-",
+      render: (_: any, r: any) => r.customer?.full_name,
     },
     {
       title: "السائق",
-      render: (_: any, record: any) =>
-        record.driver?.full_name || "غير معين",
+      render: (_: any, r: any) => r.driver?.full_name || "غير معين",
     },
     {
       title: "الحالة",
-      render: (_: any, record: any) =>
-        getStatusTag(record.status),
+      render: (_: any, r: any) => statusTag(r.status),
     },
     {
       title: "السعر",
       dataIndex: "estimated_price",
     },
     {
-      title: "المسافة (كم)",
+      title: "المسافة",
       dataIndex: "distance_km",
     },
     {
-      title: "التاريخ",
-      dataIndex: "created_at",
-    },
-    {
-      title: "عرض",
-      render: (_: any, record: any) => (
-        <a onClick={() => navigate(`/orders/${record.id}`)}>
-          تفاصيل
-        </a>
+      title: "إجراءات",
+      render: (_: any, r: any) => (
+        <>
+          <Button onClick={() => navigate(`/orders/${r.id}`)}>
+            عرض
+          </Button>
+
+          <Button
+            danger
+            disabled={r.status === "completed" || r.status === "cancelled"}
+            onClick={() => handleCancel(r.id)}
+            style={{ marginLeft: 8 }}
+          >
+            إلغاء
+          </Button>
+        </>
       ),
     },
   ];
 
-  return <Table dataSource={orders} columns={columns} rowKey="id" />;
+  return (
+    <>
+      <Tabs
+        defaultActiveKey="pending"
+        onChange={(k) => setTab(k)}
+        items={[
+          { key: "pending", label: "Pending" },
+          { key: "accepted", label: "Accepted" },
+          { key: "started", label: "Started" },
+          { key: "completed", label: "Completed" },
+          { key: "cancelled", label: "Cancelled" },
+        ]}
+      />
+
+      <Table dataSource={filtered} columns={columns} rowKey="id" />
+    </>
+  );
 }
