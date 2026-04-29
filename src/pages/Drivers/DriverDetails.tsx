@@ -1,55 +1,55 @@
-// src/pages/Drivers/DriverDetails.tsx
-import { useEffect, useState } from 'react';
-import { supabase } from '../../api/supabaseClient';
-import { Button, Image, message } from 'antd';
-import { useParams } from 'react-router-dom';
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { supabase } from "../../api/supabaseClient";
+import { Card, message } from "antd";
 
 export default function DriverDetails() {
   const { id } = useParams();
   const [driver, setDriver] = useState<any>(null);
-  const [docs, setDocs] = useState<any[]>([]);
 
-  useEffect(() => {
-    load();
-  }, []);
-
-  const load = async () => {
-    const { data } = await supabase
-      .from('driver_profiles')
-      .select(`*, users(*)`)
-      .eq('id', id)
+  const fetchDriver = async () => {
+    const { data, error } = await supabase
+      .from("driver_profiles")
+      .select(`
+        *,
+        users (*),
+        vehicle_types (*),
+        driver_documents (*)
+      `)
+      .eq("id", id)
       .single();
 
-    const { data: documents } = await supabase
-      .from('driver_documents')
-      .select('*')
-      .eq('driver_profile_id', id);
+    if (error) {
+      message.error("فشل تحميل البيانات");
+      return;
+    }
 
     setDriver(data);
-    setDocs(documents || []);
   };
 
-  const updateStatus = async (status: string) => {
-    await supabase
-      .from('driver_profiles')
-      .update({ approval_status: status })
-      .eq('id', id);
+  useEffect(() => {
+    fetchDriver();
+  }, []);
 
-    message.success("تم التحديث");
-  };
+  if (!driver) return <p>Loading...</p>;
 
   return (
     <div>
-      <h2>{driver?.users?.full_name}</h2>
+      <Card title="بيانات السائق">
+        <p>الاسم: {driver.users?.full_name}</p>
+        <p>الهاتف: {driver.users?.phone}</p>
+        <p>المركبة: {driver.vehicle_types?.name}</p>
+        <p>الحالة: {driver.approval_status}</p>
+      </Card>
 
-      {docs.map((doc) => (
-        <Image key={doc.id} src={doc.image_url} width={200} />
-      ))}
-
-      <Button onClick={() => updateStatus('approved')}>قبول</Button>
-      <Button danger onClick={() => updateStatus('rejected')}>
-        رفض
-      </Button>
+      <Card title="الوثائق" style={{ marginTop: 20 }}>
+        {driver.driver_documents?.map((doc: any) => (
+          <div key={doc.id}>
+            <p>{doc.document_type}</p>
+            <img src={doc.image_url} width={200} />
+          </div>
+        ))}
+      </Card>
     </div>
   );
 }
