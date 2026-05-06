@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { supabase } from "../../api/supabaseClient";
+import { getDriverById } from "../../api/drivers";
 import { Card, message } from "antd";
 
 export default function DriverDetails() {
@@ -8,23 +8,12 @@ export default function DriverDetails() {
   const [driver, setDriver] = useState<any>(null);
 
   const fetchDriver = async () => {
-    const { data, error } = await supabase
-      .from("driver_profiles")
-      .select(`
-        *,
-        users (*),
-        vehicle_types (*),
-        driver_documents (*)
-      `)
-      .eq("id", id)
-      .single();
-
-    if (error) {
+    try {
+      const data = await getDriverById(id!);
+      setDriver(data);
+    } catch {
       message.error("فشل تحميل البيانات");
-      return;
     }
-
-    setDriver(data);
   };
 
   useEffect(() => {
@@ -39,10 +28,9 @@ export default function DriverDetails() {
         <p>الاسم: {driver.users?.full_name}</p>
         <p>الهاتف: {driver.users?.phone}</p>
         <p>المركبة: {driver.vehicle_types?.name}</p>
-        <p>الحالة: {driver.approval_status}</p>
       </Card>
 
-      <Card title="الوثائق" style={{ marginTop: 20 }}>
+      <Card title="المستندات" style={{ marginTop: 20 }}>
         {driver.driver_documents?.map((doc: any) => (
           <div key={doc.id}>
             <p>{doc.document_type}</p>

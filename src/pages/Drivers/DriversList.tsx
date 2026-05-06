@@ -39,10 +39,19 @@ export default function DriversList() {
     fetchDrivers();
   }, []);
 
+  // 🔥 التعديل المهم (حل under_review)
   useEffect(() => {
-    const filteredData = drivers.filter(
-      (d) => d.approval_status === activeTab
-    );
+    const filteredData = drivers.filter((d) => {
+      if (activeTab === "pending") {
+        return (
+          d.approval_status === "pending" ||
+          d.approval_status === "under_review"
+        );
+      }
+
+      return d.approval_status === activeTab;
+    });
+
     setFiltered(filteredData);
   }, [drivers, activeTab]);
 
@@ -60,7 +69,7 @@ export default function DriversList() {
   const handleReject = async () => {
     if (!selectedId) return;
 
-    await rejectDriver(selectedId, reason || "تم الرفض بواسطة الإدارة");
+    await rejectDriver(selectedId, reason);
     message.success("تم الرفض");
 
     setRejectModal(false);
@@ -71,36 +80,74 @@ export default function DriversList() {
   const columns = [
     {
       title: "الاسم",
-      render: (_: any, record: any) => record.users?.full_name,
+      render: (_: any, record: any) =>
+        record.users?.full_name,
     },
     {
       title: "الهاتف",
-      render: (_: any, record: any) => record.users?.phone,
+      render: (_: any, record: any) =>
+        record.users?.phone,
     },
     {
       title: "المركبة",
-      render: (_: any, record: any) => record.vehicle_types?.name,
+      render: (_: any, record: any) =>
+        record.vehicle_types?.name,
     },
+
+    // 🔥 عرض المستندات
+    {
+      title: "المستندات",
+      render: (_: any, record: any) => {
+        if (!record.driver_documents?.length)
+          return "لا يوجد";
+
+        return record.driver_documents.map((doc: any) => (
+          <div key={doc.id}>
+            <a href={doc.image_url} target="_blank">
+              {doc.document_type}
+            </a>
+          </div>
+        ));
+      },
+    },
+
+    // 🔥 تحسين الحالة
     {
       title: "الحالة",
       render: (_: any, record: any) => {
         const s = record.approval_status;
-        if (s === "approved") return <Tag color="green">Approved</Tag>;
-        if (s === "rejected") return <Tag color="red">Rejected</Tag>;
+
+        if (s === "approved")
+          return <Tag color="green">Approved</Tag>;
+
+        if (s === "rejected")
+          return <Tag color="red">Rejected</Tag>;
+
+        if (s === "under_review")
+          return <Tag color="blue">Under Review</Tag>;
+
         return <Tag color="orange">Pending</Tag>;
       },
     },
+
     {
       title: "إجراءات",
       render: (_: any, record: any) => (
         <>
-          <Button onClick={() => navigate(`/drivers/${record.id}`)}>
+          <Button
+            onClick={() =>
+              navigate(`/drivers/${record.id}`)
+            }
+          >
             عرض
           </Button>
 
           <Button
             type="primary"
-            disabled={record.approval_status !== "pending"}
+            disabled={
+              record.approval_status !== "pending" &&
+              record.approval_status !== "under_review"
+            }
             onClick={() => handleApprove(record.id)}
             style={{ marginLeft: 8 }}
           >
@@ -109,7 +156,10 @@ export default function DriversList() {
 
           <Button
             danger
-            disabled={record.approval_status !== "pending"}
+            disabled={
+              record.approval_status !== "pending" &&
+              record.approval_status !== "under_review"
+            }
             onClick={() => openReject(record.id)}
             style={{ marginLeft: 8 }}
           >
@@ -126,13 +176,20 @@ export default function DriversList() {
         defaultActiveKey="pending"
         onChange={(key) => setActiveTab(key)}
         items={[
-          { key: "pending", label: "Pending" },
+          {
+            key: "pending",
+            label: "Pending / Under Review",
+          },
           { key: "approved", label: "Approved" },
           { key: "rejected", label: "Rejected" },
         ]}
       />
 
-      <Table dataSource={filtered} columns={columns} rowKey="id" />
+      <Table
+        dataSource={filtered}
+        columns={columns}
+        rowKey="id"
+      />
 
       <Modal
         title="سبب الرفض"
@@ -141,9 +198,10 @@ export default function DriversList() {
         onCancel={() => setRejectModal(false)}
       >
         <Input.TextArea
-          placeholder="اكتب سبب الرفض..."
           value={reason}
-          onChange={(e) => setReason(e.target.value)}
+          onChange={(e) =>
+            setReason(e.target.value)
+          }
         />
       </Modal>
     </>

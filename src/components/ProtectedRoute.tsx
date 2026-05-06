@@ -26,15 +26,11 @@ export default function ProtectedRoute({ children }: any) {
       .eq("id", data.user.id)
       .single();
 
-    if (user?.role === "admin") {
-      setAllowed(true);
-    }
-
+    setAllowed(user?.role === "admin");
     setLoading(false);
   };
 
-  if (loading) return <p>Loading...</p>;
-
+  if (loading) return <p>Checking access...</p>;
   if (!allowed) return <Navigate to="/login" />;
 
   return children;
